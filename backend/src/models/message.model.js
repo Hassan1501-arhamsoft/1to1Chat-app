@@ -27,9 +27,12 @@ const Message = sequelize.define(
       },
     },
     type: {
-      type: DataTypes.ENUM("text", "image"),
+      type: DataTypes.STRING(20),
       allowNull: false,
       defaultValue: "text",
+      validate: {
+        isIn: [["text", "image"]],
+      },
     },
     message: {
       type: DataTypes.TEXT,
@@ -46,8 +49,12 @@ const Message = sequelize.define(
       defaultValue: null,
     },
     status: {
-      type: DataTypes.ENUM("sent", "delivered", "read"),
+      type: DataTypes.STRING(20),
+      allowNull: false,
       defaultValue: "sent",
+      validate: {
+        isIn: [["sent", "delivered", "read"]],
+      },
     },
     deletedForEveryone: {
       type: DataTypes.BOOLEAN,
@@ -62,28 +69,46 @@ const Message = sequelize.define(
   },
   {
     timestamps: true,
+    underscored: true,
     tableName: "messages",
     indexes: [
       {
-        name: "idx_messages_conversation",
-        fields: ["senderId", "receiverId", "createdAt"],
+        name: "idx_messages_sender_receiver_created",
+        fields: ["sender_id", "receiver_id", "created_at"],
+      },
+      {
+        name: "idx_messages_receiver_sender_created",
+        fields: ["receiver_id", "sender_id", "created_at"],
       },
       {
         name: "idx_messages_image_public_id",
-        fields: ["imagePublicId"],
+        fields: ["image_public_id"],
       },
       {
         name: "idx_messages_deleted_for_everyone",
-        fields: ["deletedForEveryone"],
+        fields: ["deleted_for_everyone"],
       },
     ],
   }
 );
 
-// Define Associations
-User.hasMany(Message, { foreignKey: "senderId", as: "sentMessages" });
-User.hasMany(Message, { foreignKey: "receiverId", as: "receivedMessages" });
-Message.belongsTo(User, { foreignKey: "senderId", as: "sender" });
-Message.belongsTo(User, { foreignKey: "receiverId", as: "receiver" });
+User.hasMany(Message, {
+  foreignKey: "senderId",
+  as: "sentMessages",
+  onDelete: "CASCADE",
+});
+User.hasMany(Message, {
+  foreignKey: "receiverId",
+  as: "receivedMessages",
+  onDelete: "CASCADE",
+});
+Message.belongsTo(User, {
+  foreignKey: "senderId",
+  as: "sender",
+});
+Message.belongsTo(User, {
+  foreignKey: "receiverId",
+  as: "receiver",
+});
 
 export default Message;

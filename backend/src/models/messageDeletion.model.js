@@ -38,6 +38,7 @@ const MessageDeletion = sequelize.define(
   },
   {
     timestamps: false,
+    underscored: true,
     tableName: "message_deletions",
     indexes: [
       {
