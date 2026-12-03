@@ -1,48 +1,44 @@
 import "../styles/UserCard.css";
+import Avatar from "../../../components/Avatar/Avatar";
 import { useSocket } from "../../../context/SocketContext";
 import { useChatContext } from "../../../context/ChatContext";
 
-
 function UserCard({ user }) {
   const { onlineUsers } = useSocket();
-  const {
-    setSelectedUser,
-  } = useChatContext();
+  const { selectedUser, setSelectedUser } = useChatContext();
+
+  const userId = user._id || user.id;
+  const selectedId = selectedUser?._id || selectedUser?.id;
+  const isSelected = Boolean(selectedUser && selectedId === userId);
 
   // Check if this specific user is online
-  const isOnline = onlineUsers?.some(
-    (u) => u.userId === (user._id || user.id)
-  );
+  const isOnline = onlineUsers?.some((u) => u.userId === userId);
 
   return (
-    <div className="user-card">
-      
+    <button
+      type="button"
+      className={`user-card ${isSelected ? "active" : ""}`}
+      onClick={() => setSelectedUser(user)}
+    >
+      <Avatar
+        name={user.name}
+        seed={userId}
+        size="md"
+        showStatus
+        isOnline={isOnline}
+      />
 
       <div className="user-info">
-        <h3>{user.name}</h3>
+        <div className="user-info-top">
+          <h3>{user.name}</h3>
+          <span className={`status-pill ${isOnline ? "online" : "offline"}`}>
+            {isOnline ? "Online" : "Offline"}
+          </span>
+        </div>
 
-        <p>{user.email}</p>
-
-        <span
-          className={
-            isOnline
-              ? "status online"
-              : "status offline"
-          }
-        >
-          {isOnline ? "🟢 Online" : "🔴 Offline"}
-        </span>
+        <p className="user-email">{user.email}</p>
       </div>
-
-      <button
-        className="message-btn"
-        onClick={() => {
-        setSelectedUser(user);
-        }}
-      >
-        Message
-      </button>
-    </div>
+    </button>
   );
 }
 

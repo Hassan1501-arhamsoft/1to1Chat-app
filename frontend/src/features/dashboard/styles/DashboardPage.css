@@ -4,255 +4,454 @@
 .dashboard {
   width: 100%;
   height: 100vh;
+  height: 100dvh;
   display: flex;
   overflow: hidden;
-  background: #f5f7fb;
-  color: #1f2937;
+  background-color: var(--bg-app);
+  color: var(--text-primary);
 }
 
 /* ========================================
-   Left - Users Section
+   Left Sidebar - Users Section
 ======================================== */
 .users-section {
-  width: 340px;
-  min-width: 280px;
+  width: 360px;
+  min-width: 310px;
+  max-width: 400px;
   height: 100%;
-  background: #ffffff;
-  border-right: 1px solid #e5e7eb;
+  background-color: var(--bg-surface);
+  border-right: 1px solid var(--border-subtle);
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  flex-shrink: 0;
 }
 
 /* ========================================
-   Right - Chat Section
+   Right Main - Chat Section
 ======================================== */
 .chat-section {
   flex: 1;
   height: 100%;
   min-width: 0;
-  background: #f8fafc;
+  background-color: var(--bg-chat-canvas);
   display: flex;
   flex-direction: column;
   overflow: hidden;
 }
 
 /* ========================================
-   Modern Scrollbars
-======================================== */
-.users-section::-webkit-scrollbar,
-.chat-section::-webkit-scrollbar {
-  width: 6px;
-}
-
-.users-section::-webkit-scrollbar-track,
-.chat-section::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.users-section::-webkit-scrollbar-thumb,
-.chat-section::-webkit-scrollbar-thumb {
-  background: #d1d5db;
-  border-radius: 10px;
-}
-
-.users-section::-webkit-scrollbar-thumb:hover,
-.chat-section::-webkit-scrollbar-thumb:hover {
-  background: #9ca3af;
-}
-
-/* ========================================
-   Header & 2FA Management
+   Sidebar Header (Profile & Actions)
 ======================================== */
 .users-header {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 15px;
-  padding: 15px;
-  border-bottom: 1px solid #ddd;
-  background-color: #fff;
+  padding: 16px 18px;
+  border-bottom: 1px solid var(--border-subtle);
+  background-color: var(--bg-surface);
+  flex-shrink: 0;
 }
 
 .users-header-top {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 12px;
   width: 100%;
 }
 
-.users-header-top h2 {
-  margin: 0;
-  font-size: 20px;
+.current-user-profile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex: 1;
 }
 
+.current-user-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.current-user-meta h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.current-user-status {
+  font-size: 12px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sidebar-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.icon-action-btn,
 .logout-button {
-  padding: 8px 14px;
-  border: none;
-  border-radius: 6px;
-  background-color: #fe0000;
-  color: white;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-md);
+  border: 1px solid transparent;
+  background-color: var(--bg-surface-secondary);
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
+  transition: background-color var(--transition-fast),
+    color var(--transition-fast), border-color var(--transition-fast),
+    transform var(--transition-fast);
+}
+
+.icon-action-btn:hover {
+  background-color: var(--bg-surface-hover);
+  color: var(--text-primary);
+  border-color: var(--border-subtle);
+}
+
+.icon-action-btn.security-active {
+  color: var(--status-online);
+  background-color: var(--status-online-soft);
+}
+
+.icon-action-btn:focus-visible,
+.logout-button:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--color-primary-ring);
 }
 
 .logout-button:hover {
-  background-color: #222;
+  background-color: var(--status-danger-soft);
+  color: var(--status-danger);
+  border-color: rgba(239, 68, 68, 0.2);
+}
+
+/* ========================================
+   Security / 2FA Modal
+======================================== */
+.security-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 900;
+  animation: fadeInBackdrop 160ms ease-out;
+}
+
+@keyframes fadeInBackdrop {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.security-modal {
+  width: 100%;
+  max-width: 440px;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-xl);
+  padding: 24px;
+  box-shadow: var(--shadow-lg);
+  color: var(--text-primary);
+}
+
+.security-modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.security-modal-title-group {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.security-badge-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-md);
+  background-color: var(--color-primary-soft);
+  color: var(--color-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.security-badge-icon.enabled {
+  background-color: var(--status-online-soft);
+  color: var(--status-online);
+}
+
+.security-modal-title-group h3 {
+  margin: 0 0 4px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.security-modal-title-group p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.modal-close-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-md);
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.modal-close-btn:hover {
+  background-color: var(--bg-surface-hover);
+  color: var(--text-primary);
 }
 
 .two-factor-manage {
-  background: #f3f4f6;
-  padding: 15px;
-  border-radius: 8px;
+  background-color: var(--bg-surface-secondary);
+  border: 1px solid var(--border-subtle);
+  padding: 16px;
+  border-radius: var(--radius-lg);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.two-factor-status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.two-factor-status-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.two-factor-pill {
+  padding: 3px 10px;
+  border-radius: var(--radius-full);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.two-factor-pill.enabled {
+  background-color: var(--status-online-soft);
+  color: var(--status-online);
+}
+
+.two-factor-pill.disabled {
+  background-color: var(--border-subtle);
+  color: var(--text-secondary);
+}
+
+.btn-enable-2fa,
+.btn-disable-2fa {
   width: 100%;
-  box-sizing: border-box;
+  cursor: pointer;
+  padding: 10px 14px;
+  border: none;
+  border-radius: var(--radius-md);
+  font-size: 14px;
+  font-weight: 600;
+  transition: background-color var(--transition-fast), opacity var(--transition-fast);
 }
 
 .btn-enable-2fa {
-  cursor: pointer;
-  padding: 8px 12px;
-  background: #4f46e5;
-  color: white;
-  border: none;
-  border-radius: 5px;
-  font-size: 14px;
+  background-color: var(--color-primary);
+  color: var(--text-on-primary);
+}
+
+.btn-enable-2fa:hover:not(:disabled) {
+  background-color: var(--color-primary-hover);
 }
 
 .btn-disable-2fa {
-  cursor: pointer;
-  padding: 8px 12px;
-  background: #ef4444;
-  color: white;
-  border: none;
-  border-radius: 5px;
-  font-size: 14px;
+  background-color: var(--status-danger-soft);
+  color: var(--status-danger);
 }
 
-.qr-setup-container {
-  margin-top: 10px;
-  padding: 15px;
-  background: white;
-  border-radius: 5px;
-  border: 1px solid #e5e7eb;
+.btn-disable-2fa:hover:not(:disabled) {
+  background-color: var(--status-danger);
+  color: #ffffff;
 }
 
-.qr-setup-container h4 {
-  margin: 0 0 10px 0;
-}
-
-.qr-instruction-text {
-  font-size: 12px;
-  color: #4b5563;
-  margin-bottom: 10px;
-}
-.qr-instruction-text strong{
-  font-size: 7px;
-}
-
-.qr-image {
-  width: 150px;
-  height: 150px;
-  display: block;
-  margin-bottom: 10px;
-}
-
-.qr-action-row {
-  display: flex;
-  gap: 10px;
-}
-
-.qr-input {
-  padding: 8px;
-  width: 80px;
-  border-radius: 4px;
-  border: 1px solid #ccc;
-}
-
-.btn-confirm {
-  cursor: pointer;
-  padding: 8px 12px;
-  background: #22c55e;
-  color: white;
-  border: none;
-  border-radius: 5px;
-}
-
-.btn-confirm:disabled {
+.btn-enable-2fa:disabled,
+.btn-disable-2fa:disabled {
   opacity: 0.6;
   cursor: not-allowed;
 }
 
+.qr-setup-container {
+  padding: 16px;
+  background-color: var(--bg-surface);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+}
+
+.qr-setup-container h4 {
+  margin: 0 0 8px 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.qr-instruction-text {
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin: 0 0 10px 0;
+}
+
+.qr-manual-secret code {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 3px 8px;
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-surface-secondary);
+  border: 1px solid var(--border-subtle);
+  font-size: 11px;
+  word-break: break-all;
+  color: var(--text-primary);
+}
+
+.qr-image-frame {
+  display: inline-flex;
+  padding: 8px;
+  background: #ffffff;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  margin-bottom: 10px;
+}
+
+.qr-image {
+  width: 148px;
+  height: 148px;
+  display: block;
+}
+
+.qr-action-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.qr-input {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-default);
+  background-color: var(--bg-input);
+  color: var(--text-primary);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.15em;
+  text-align: center;
+  outline: none;
+}
+
+.qr-input:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-primary-ring);
+}
+
+.btn-confirm,
 .btn-cancel {
   cursor: pointer;
-  padding: 8px 12px;
-  background: #9ca3af;
-  color: white;
+  padding: 9px 14px;
   border: none;
-  border-radius: 5px;
+  border-radius: var(--radius-md);
+  font-size: 13px;
+  font-weight: 600;
+  transition: background-color var(--transition-fast), opacity var(--transition-fast);
+}
+
+.btn-confirm {
+  background-color: var(--status-success);
+  color: #ffffff;
+}
+
+.btn-confirm:hover:not(:disabled) {
+  background-color: var(--status-success-hover);
+}
+
+.btn-confirm:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.btn-cancel {
+  background-color: var(--bg-surface-hover);
+  color: var(--text-secondary);
+}
+
+.btn-cancel:hover {
+  background-color: var(--border-subtle);
+  color: var(--text-primary);
 }
 
 /* ========================================
-   Responsive 
+   Responsive Breakpoints
 ======================================== */
-@media (max-width: 900px) {
+@media (max-width: 960px) {
   .users-section {
-    width: 300px;
-    min-width: 260px;
+    width: 310px;
+    min-width: 270px;
   }
 }
 
-@media (max-width: 700px) {
-  .dashboard {
-    position: relative;
-  }
-  .users-section {
-    width: 100%;
-    min-width: 100%;
-  }
-  .chat-section {
-    width: 100%;
-    min-width: 100%;
-  }
-}
-
-@media (max-width: 480px) {
-  .users-section {
-    width: 100%;
-  }
-  .chat-section {
-    width: 100%;
-  }
-}
-
-@media (max-width: 900px) {
-  .users-section {
-    width: 300px;
-    min-width: 260px;
-  }
-}
-
-@media (max-width: 700px) {
+@media (max-width: 720px) {
   .dashboard {
     position: relative;
     width: 100%;
   }
-  
+
   .users-section {
     width: 100%;
+    max-width: 100%;
     min-width: 100%;
+    border-right: none;
   }
 
   .chat-section {
     width: 100%;
     min-width: 100%;
-    display: none; /* Hidden by default on mobile */
+    display: none;
   }
 
-  /* When a chat is active, hide users and show chat */
   .dashboard.show-chat .users-section {
     display: none;
   }
-  
+
   .dashboard.show-chat .chat-section {
-    display: flex; 
+    display: flex;
   }
 }

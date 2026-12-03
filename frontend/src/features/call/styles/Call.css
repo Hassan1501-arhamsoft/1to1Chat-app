@@ -1,76 +1,178 @@
 .call-overlay {
   position: fixed;
-  top: 0;
-  left: 0;
-
-  width: 100%;
-  height: 100%;
-
-  background: rgba(0, 0, 0, 0.5);
-
+  inset: 0;
+  background: rgba(15, 23, 42, 0.72);
+  backdrop-filter: blur(8px);
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: 20px;
   z-index: 1000;
 }
 
 .call-box {
-  width: 320px;
-  padding: 30px;
-
-  background: white;
-  border-radius: 12px;
-
+  width: 100%;
+  max-width: 360px;
+  padding: 28px 24px;
+  background-color: #111827;
+  color: #f8fafc;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: var(--radius-2xl);
+  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.45);
   text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 }
 
-.call-box h2 {
-  margin-bottom: 10px;
+.call-box.video-mode {
+  max-width: 680px;
 }
 
-.call-box p {
-  margin-bottom: 25px;
+.call-type-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: var(--radius-full);
+  background-color: rgba(99, 102, 241, 0.2);
+  color: #c7d2fe;
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 20px;
+}
+
+.call-avatar-ring {
+  padding: 6px;
+  border-radius: var(--radius-full);
+  border: 2px solid rgba(99, 102, 241, 0.35);
+  margin-bottom: 16px;
+}
+
+.call-avatar-ring.pulsing {
+  animation: call-pulse 1.8s ease-out infinite;
+}
+
+@keyframes call-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(99, 102, 241, 0.55);
+  }
+  70% {
+    box-shadow: 0 0 0 18px rgba(99, 102, 241, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(99, 102, 241, 0);
+  }
+}
+
+.call-username {
+  margin: 0 0 6px;
+  font-size: 20px;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.call-status-text {
+  margin: 0 0 24px;
+  font-size: 14px;
+  color: #94a3b8;
+}
+
+.call-timer {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 12px;
+  border-radius: var(--radius-full);
+  background-color: rgba(16, 185, 129, 0.16);
+  color: #6ee7b7;
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  margin-bottom: 18px;
+}
+
+.video-container {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  background-color: #020617;
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  margin-bottom: 20px;
+}
+
+.remote-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.local-video {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  width: 140px;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: var(--radius-md);
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  background-color: #0f172a;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
 }
 
 .call-buttons {
   display: flex;
   justify-content: center;
-  gap: 15px;
+  gap: 14px;
+  width: 100%;
+  margin-top: 4px;
 }
 
 .call-box button {
   border: none;
-  padding: 10px 20px;
-
-  border-radius: 6px;
-
+  padding: 11px 20px;
+  border-radius: var(--radius-full);
+  font-size: 14px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   cursor: pointer;
+  transition: background-color var(--transition-fast),
+    transform var(--transition-fast);
+}
+
+.call-box button:active {
+  transform: scale(0.97);
 }
 
 .accept-button {
-  background: green;
-  color: white;
+  background-color: #10b981;
+  color: #ffffff;
+}
+
+.accept-button:hover {
+  background-color: #059669;
 }
 
 .reject-button,
 .end-button {
-  background: red;
-  color: white;
+  background-color: #ef4444;
+  color: #ffffff;
 }
 
-.end-button {
-  margin-top: 20px;
+.reject-button:hover,
+.end-button:hover {
+  background-color: #dc2626;
 }
 
-.call-username {
-  margin-bottom: 10px;
-  font-weight: 500;
-}
-
-.call-timer {
-  font-size: 24px;
-  font-weight: bold;
-  color: #333;
-  margin-bottom: 20px;
-  font-family: monospace; /* Gives numbers equal width */
+@media (max-width: 520px) {
+  .local-video {
+    width: 96px;
+    right: 8px;
+    bottom: 8px;
+  }
 }
