@@ -9,10 +9,14 @@ function UserCard({ user }) {
 
   const userId = user._id || user.id;
   const selectedId = selectedUser?._id || selectedUser?.id;
-  const isSelected = Boolean(selectedUser && selectedId === userId);
+  const isSelected = Boolean(
+    selectedUser && Number(selectedId) === Number(userId)
+  );
 
   // Check if this specific user is online
-  const isOnline = onlineUsers?.some((u) => u.userId === userId);
+  const isOnline = onlineUsers?.some(
+    (u) => Number(u.userId) === Number(userId)
+  );
 
   return (
     <button

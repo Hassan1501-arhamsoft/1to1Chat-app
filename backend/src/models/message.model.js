@@ -26,18 +26,57 @@ const Message = sequelize.define(
         key: "id",
       },
     },
+    type: {
+      type: DataTypes.ENUM("text", "image"),
+      allowNull: false,
+      defaultValue: "text",
+    },
     message: {
       type: DataTypes.TEXT,
-      allowNull: false,
+      allowNull: true,
+    },
+    imageUrl: {
+      type: DataTypes.STRING(512),
+      allowNull: true,
+      defaultValue: null,
+    },
+    imagePublicId: {
+      type: DataTypes.STRING(255),
+      allowNull: true,
+      defaultValue: null,
     },
     status: {
       type: DataTypes.ENUM("sent", "delivered", "read"),
       defaultValue: "sent",
     },
+    deletedForEveryone: {
+      type: DataTypes.BOOLEAN,
+      allowNull: false,
+      defaultValue: false,
+    },
+    deletedAt: {
+      type: DataTypes.DATE,
+      allowNull: true,
+      defaultValue: null,
+    },
   },
   {
     timestamps: true,
     tableName: "messages",
+    indexes: [
+      {
+        name: "idx_messages_conversation",
+        fields: ["senderId", "receiverId", "createdAt"],
+      },
+      {
+        name: "idx_messages_image_public_id",
+        fields: ["imagePublicId"],
+      },
+      {
+        name: "idx_messages_deleted_for_everyone",
+        fields: ["deletedForEveryone"],
+      },
+    ],
   }
 );
 
@@ -48,42 +87,3 @@ Message.belongsTo(User, { foreignKey: "senderId", as: "sender" });
 Message.belongsTo(User, { foreignKey: "receiverId", as: "receiver" });
 
 export default Message;
-
-
-
-
-
-
-
-// import mongoose from "mongoose";
-
-// const messageSchema = new mongoose.Schema(
-//   {
-//     sender: {
-//       type: mongoose.Schema.Types.ObjectId,
-//       ref: "User",
-//       required: true,
-//     },
-//     // Made optional for group messages
-//     receiver: {
-//       type: mongoose.Schema.Types.ObjectId,
-//       ref: "User",
-//       required: false, 
-//     },
-//     message: {
-//       type: String,
-//       required: true,
-//       trim: true,
-//     },
-//     status: {
-//       type: String,
-//       enum: ["sent", "delivered", "read"],
-//       default: "sent",
-//     },
-//   },
-//   {
-//     timestamps: true,
-//   }
-// );
-
-// export default mongoose.model("Message", messageSchema);

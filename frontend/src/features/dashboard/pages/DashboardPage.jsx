@@ -185,7 +185,7 @@ function DashboardPage() {
       </aside>
 
       <main className="chat-section">
-        <ChatWindow />
+        <ChatWindow key={selectedUser?._id || selectedUser?.id || "no-chat"} />
       </main>
 
       {showSecurityModal && (
