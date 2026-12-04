@@ -11,12 +11,21 @@ import useAuth from "../../auth/hooks/useAuth";
 
 const CallContext = createContext();
 
+const ICE_SERVERS = {
+  iceServers: [
+    { urls: "stun:stun.l.google.com:19302" },
+    { urls: "stun:stun1.l.google.com:19302" },
+    { urls: "stun:stun2.l.google.com:19302" },
+  ],
+};
+
 export const CallProvider = ({ children }) => {
   const { socket } = useSocket();
   const { user } = useAuth();
 
   const peerConnectionRef = useRef(null);
   const localStreamRef = useRef(null);
+  const remoteStreamRef = useRef(null);
   const remoteAudioRef = useRef(null);
   const remoteVideoRef = useRef(null);
   const localVideoRef = useRef(null);
@@ -27,11 +36,23 @@ export const CallProvider = ({ children }) => {
   const [callUserName, setCallUserName] = useState("");
   const [callType, setCallType] = useState("audio");
 
-
-useEffect(() => {
-    if (callStatus === "calling" || callStatus === "connecting" || callStatus === "connected") {
+  // Attach both local and remote streams whenever the call UI mounts/updates
+  useEffect(() => {
+    if (
+      callStatus === "calling" ||
+      callStatus === "connecting" ||
+      callStatus === "connected"
+    ) {
       if (localVideoRef.current && localStreamRef.current) {
         localVideoRef.current.srcObject = localStreamRef.current;
+      }
+
+      if (remoteVideoRef.current && remoteStreamRef.current) {
+        remoteVideoRef.current.srcObject = remoteStreamRef.current;
+      }
+
+      if (remoteAudioRef.current && remoteStreamRef.current) {
+        remoteAudioRef.current.srcObject = remoteStreamRef.current;
       }
     }
   }, [callStatus]);
@@ -41,116 +62,101 @@ useEffect(() => {
   // ==========================================
 
   const createPeerConnection = () => {
-    const peerConnection =
-      new RTCPeerConnection();
+    const peerConnection = new RTCPeerConnection(ICE_SERVERS);
 
     peerConnection.ontrack = (event) => {
+      const incomingStream =
+        event.streams && event.streams[0]
+          ? event.streams[0]
+          : remoteStreamRef.current || new MediaStream();
+
+      if (!event.streams || !event.streams[0]) {
+        incomingStream.addTrack(event.track);
+      }
+
+      // Persist stream even if <video> hasn't mounted in the DOM yet
+      remoteStreamRef.current = incomingStream;
+
       if (remoteVideoRef.current) {
-        remoteVideoRef.current.srcObject = event.streams[0];
+        remoteVideoRef.current.srcObject = incomingStream;
       }
       if (remoteAudioRef.current) {
-        remoteAudioRef.current.srcObject = event.streams[0];
+        remoteAudioRef.current.srcObject = incomingStream;
       }
     };
 
     peerConnection.onconnectionstatechange = () => {
-      console.log(
-        "WebRTC state:",
-        peerConnection.connectionState
-      );
+      console.log("WebRTC state:", peerConnection.connectionState);
 
-      if (
-        peerConnection.connectionState ===
-        "connected"
-      ) {
+      if (peerConnection.connectionState === "connected") {
         setCallStatus("connected");
       }
 
       if (
-        peerConnection.connectionState ===
-        "failed"
-      ) {
-        endLocalCall();
-      }
-
-      if (
-        peerConnection.connectionState ===
-        "disconnected"
+        peerConnection.connectionState === "failed" ||
+        peerConnection.connectionState === "disconnected"
       ) {
         endLocalCall();
       }
     };
 
-    peerConnectionRef.current =
-      peerConnection;
-
+    peerConnectionRef.current = peerConnection;
     return peerConnection;
   };
 
   // ==========================================
-  // Get microphone
+  // Get camera / microphone
   // ==========================================
 
   const getLocalStream = async (isVideo) => {
-  const stream = await navigator.mediaDevices.getUserMedia({
-    audio: true,
-    video: isVideo,
-  });
+    const stream = await navigator.mediaDevices.getUserMedia({
+      audio: true,
+      video: isVideo,
+    });
 
-  localStreamRef.current = stream;
+    localStreamRef.current = stream;
+    return stream;
+  };
 
-  // Attach local video for the caller to see themselves
-  // if (isVideo && localVideoRef.current) {
-  //   localVideoRef.current.srcObject = stream;
-  // }
-
-  return stream;
-};
   // ==========================================
-  // Wait for ICE gathering
+  // Wait for ICE gathering (with 2s safety timeout)
   // ==========================================
 
   const waitForIceGathering = (peerConnection) => {
     return new Promise((resolve) => {
-      if (
-        peerConnection.iceGatheringState ===
-        "complete"
-      ) {
+      if (peerConnection.iceGatheringState === "complete") {
         resolve();
         return;
       }
 
+      const timeout = setTimeout(() => {
+        peerConnection.removeEventListener(
+          "icegatheringstatechange",
+          checkState
+        );
+        resolve();
+      }, 2000);
+
       const checkState = () => {
-        if (
-          peerConnection.iceGatheringState ===
-          "complete"
-        ) {
+        if (peerConnection.iceGatheringState === "complete") {
+          clearTimeout(timeout);
           peerConnection.removeEventListener(
             "icegatheringstatechange",
             checkState
           );
-
           resolve();
         }
       };
 
-      peerConnection.addEventListener(
-        "icegatheringstatechange",
-        checkState
-      );
-      
+      peerConnection.addEventListener("icegatheringstatechange", checkState);
     });
   };
 
   // ==========================================
-  // Start Call
+  // Start Call (Caller)
   // ==========================================
 
-  const startCall = async (
-    receiverId,
-    receiverName,
-    type = "audio"
-  ) => {
+  const startCall = async (receiverId, receiverName, type = "audio") => {
     if (!socket || !user) {
       return;
     }
@@ -163,47 +169,32 @@ useEffect(() => {
       const peerConnection = createPeerConnection();
 
       stream.getTracks().forEach((track) => {
-        peerConnection.addTrack(
-          track,
-          stream
-        );
+        peerConnection.addTrack(track, stream);
       });
 
-      const offer =
-        await peerConnection.createOffer();
-
-      peerConnection.setLocalDescription(
-        offer
-      );
-
-      await waitForIceGathering(
-        peerConnection
-      );
+      const offer = await peerConnection.createOffer();
+      await peerConnection.setLocalDescription(offer);
+      await waitForIceGathering(peerConnection);
 
       socket.emit("callUser", {
         callerId: currentUserId,
         receiverId,
         callerName: user.name,
-        offer:
-          peerConnection.localDescription,
-          callType: type,
+        offer: peerConnection.localDescription,
+        callType: type,
       });
 
       setCallUserId(receiverId);
       setCallUserName(receiverName);
       setCallStatus("calling");
     } catch (error) {
-      console.error(
-        "Start Call Error:",
-        error
-      );
-
+      console.error("Start Call Error:", error);
       cleanupCall();
     }
   };
 
   // ==========================================
-  // Accept Call
+  // Accept Call (Receiver)
   // ==========================================
 
   const acceptCall = async () => {
@@ -213,55 +204,32 @@ useEffect(() => {
 
     try {
       setCallType(incomingCall.callType);
-      const stream = await getLocalStream(incomingCall.callType === "video")
-
-      const peerConnection =
-        createPeerConnection();
+      const stream = await getLocalStream(incomingCall.callType === "video");
+      const peerConnection = createPeerConnection();
 
       stream.getTracks().forEach((track) => {
-        peerConnection.addTrack(
-          track,
-          stream
-        );
+        peerConnection.addTrack(track, stream);
       });
 
-       peerConnection.setRemoteDescription(
-        incomingCall.offer
+      await peerConnection.setRemoteDescription(
+        new RTCSessionDescription(incomingCall.offer)
       );
 
-      const answer =
-        await peerConnection.createAnswer();
-
-       peerConnection.setLocalDescription(
-        answer
-      );
-
-      await waitForIceGathering(
-        peerConnection
-      );
+      const answer = await peerConnection.createAnswer();
+      await peerConnection.setLocalDescription(answer);
+      await waitForIceGathering(peerConnection);
 
       socket.emit("acceptCall", {
         callerId: incomingCall.callerId,
-        answer:
-          peerConnection.localDescription,
+        answer: peerConnection.localDescription,
       });
 
-      setCallUserId(
-        incomingCall.callerId
-      );
-
-      setCallUserName(
-        incomingCall.callerName
-      );
-
+      setCallUserId(incomingCall.callerId);
+      setCallUserName(incomingCall.callerName);
       setIncomingCall(null);
       setCallStatus("connecting");
     } catch (error) {
-      console.error(
-        "Accept Call Error:",
-        error
-      );
-
+      console.error("Accept Call Error:", error);
       cleanupCall();
     }
   };
@@ -306,7 +274,7 @@ useEffect(() => {
         targetUserId: callUserId,
       });
     }
-    endLocalCall()
+    endLocalCall();
   };
 
   // ==========================================
@@ -316,18 +284,24 @@ useEffect(() => {
   const cleanupCall = () => {
     if (peerConnectionRef.current) {
       peerConnectionRef.current.close();
-
       peerConnectionRef.current = null;
     }
 
     if (localStreamRef.current) {
-      localStreamRef.current
-        .getTracks()
-        .forEach((track) => {
-          track.stop();
-        });
-
+      localStreamRef.current.getTracks().forEach((track) => {
+        track.stop();
+      });
       localStreamRef.current = null;
+    }
+
+    remoteStreamRef.current = null;
+
+    if (localVideoRef.current) {
+      localVideoRef.current.srcObject = null;
+    }
+
+    if (remoteVideoRef.current) {
+      remoteVideoRef.current.srcObject = null;
     }
 
     if (remoteAudioRef.current) {
@@ -344,124 +318,70 @@ useEffect(() => {
       return;
     }
 
-    // Incoming call
     const handleIncomingCall = ({
       callerId,
       callerName,
       offer,
-      callType
+      callType,
     }) => {
       setIncomingCall({
         callerId,
         callerName,
         offer,
-        callType
+        callType,
       });
-
       setCallStatus("incoming");
     };
 
-    // Caller receives accepted call
-    const handleCallAccepted = async ({
-      answer,
-    }) => {
+    const handleCallAccepted = async ({ answer }) => {
       if (!peerConnectionRef.current) {
         return;
       }
 
-      await peerConnectionRef.current
-        .setRemoteDescription(answer);
+      await peerConnectionRef.current.setRemoteDescription(
+        new RTCSessionDescription(answer)
+      );
 
       setCallStatus("connecting");
     };
 
-    // Caller receives rejected call
     const handleCallRejected = () => {
       cleanupCall();
-
       setCallStatus("idle");
       setCallUserId(null);
       setCallUserName("");
     };
 
-    // Other user ended call
     const handleCallEnded = () => {
       cleanupCall();
-
       setCallStatus("idle");
       setCallUserId(null);
       setCallUserName("");
       setIncomingCall(null);
     };
 
-    // Receiver is offline
     const handleCallFailed = ({ message }) => {
       console.log("Call failed:", message);
-
       cleanupCall();
-
       setCallStatus("call failed");
       setCallUserId(null);
       setCallUserName("");
-
     };
 
-    socket.on(
-      "incomingCall",
-      handleIncomingCall
-    );
-
-    socket.on(
-      "callAccepted",
-      handleCallAccepted
-    );
-
-    socket.on(
-      "callRejected",
-      handleCallRejected
-    );
-
-    socket.on(
-      "callEnded",
-      handleCallEnded
-    );
-
-    socket.on(
-      "callFailed",
-      handleCallFailed
-    );
+    socket.on("incomingCall", handleIncomingCall);
+    socket.on("callAccepted", handleCallAccepted);
+    socket.on("callRejected", handleCallRejected);
+    socket.on("callEnded", handleCallEnded);
+    socket.on("callFailed", handleCallFailed);
 
     return () => {
-      socket.off(
-        "incomingCall",
-        handleIncomingCall
-      );
-
-      socket.off(
-        "callAccepted",
-        handleCallAccepted
-      );
-
-      socket.off(
-        "callRejected",
-        handleCallRejected
-      );
-
-      socket.off(
-        "callEnded",
-        handleCallEnded
-      );
-
-      socket.off(
-        "callFailed",
-        handleCallFailed
-      );
+      socket.off("incomingCall", handleIncomingCall);
+      socket.off("callAccepted", handleCallAccepted);
+      socket.off("callRejected", handleCallRejected);
+      socket.off("callEnded", handleCallEnded);
+      socket.off("callFailed", handleCallFailed);
     };
   }, [socket]);
-
-  // ==========================================
-  // Cleanup on component unmount
-  // ==========================================
 
   useEffect(() => {
     return () => {
