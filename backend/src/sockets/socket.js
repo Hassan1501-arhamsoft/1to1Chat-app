@@ -5,7 +5,7 @@ import {
   createMessage,
   markMessagesAsRead,
 } from "../services/message.service.js";
-
+import { corsOptions } from "../app.js";
 let ioInstance = null;
 let onlineUsers = [];
 let activeChats = [];
@@ -111,10 +111,7 @@ export const emitMessageDeletedForMe = ({ messageId, userId }) => {
 
 export const initializeSocket = (httpServer) => {
   const io = new Server(httpServer, {
-    cors: {
-      origin: process.env.FRONTEND_URL || "http://localhost:5173",
-      methods: ["GET", "POST"],
-    },
+    cors: corsOptions,
   });
 
   ioInstance = io;
